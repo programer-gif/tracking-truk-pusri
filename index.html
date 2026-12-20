@@ -79,6 +79,9 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 .mini.del{color:var(--danger);}
 .mini.del:hover{background:var(--danger2);}
 .two{display:grid;grid-template-columns:1fr;gap:0;}
+.toolbar button.warn{color:var(--danger);}
+.toolbar button.warn:hover{background:var(--danger2);}
+.sep td{background:#fff3d9;color:var(--warn);font-weight:600;font-size:.8rem;text-align:center;}
 .note{font-size:.75rem;color:var(--muted);margin:10px 0 0;}
 
 /* ---------- Modal & toast ---------- */
@@ -145,6 +148,7 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 <div class="toolbar">
   <button class="primary" onclick="bukaFormTrip(null)">➕ Tambah Data</button>
   <button onclick="unduhCSV()">⬇️ Unduh CSV</button>
+  <button class="warn" onclick="resetHitungan()">🔄 Reset Hitungan Alat</button>
   <button onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
   <button onclick="bukaGantiPw()">🔑 Ganti Password</button>
   <button onclick="keluar()">🚪 Keluar</button>
@@ -152,6 +156,7 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 
 <div class="cards">
   <div class="card"><div class="num" id="statTotal">0</div><div class="lbl">Total truk pada tanggal ini</div></div>
+  <div class="card"><div class="num" id="statPeriode">0</div><div class="lbl">Hitungan alat sejak reset terakhir</div></div>
   <div class="card"><div class="num" id="statUnik">0</div><div class="lbl">Kartu/truk berbeda</div></div>
   <div class="card"><div class="num" id="statTerakhir">-</div><div class="lbl">Truk terakhir tercatat</div></div>
   <div class="card"><div class="num" id="statJam">-</div><div class="lbl">Jam tersibuk</div></div>
@@ -176,7 +181,7 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
     </table>
   </div>
   <p class="empty" id="emptyMsg" style="display:none">Belum ada truk tercatat pada tanggal ini.</p>
-  <p class="note">Setiap tempelan kartu pada alat dicatat sebagai satu truk. Nomor urut dihitung per tanggal berdasarkan waktu.</p>
+  <p class="note">Setiap tempelan kartu pada alat dicatat sebagai satu truk. Nomor urut mulai dari 1 lagi setiap kali tombol Reset Hitungan Alat ditekan. Data yang sudah tercatat tidak dihapus.</p>
 </div>
 
 <div class="panel">
@@ -349,14 +354,37 @@ let listening = false;
 let aktifQuery = null;
 let semuaScan = [];      // urut naik menurut waktu, sudah bernomor
 let tampilScan = [];
+let rawScan = [];        // data mentah dari Firebase
+let daftarReset = [];    // riwayat reset pada tanggal terpilih
+let resetQuery = null;
+let petaScan = {};
 
 function onScans(snapshot){
   const val = snapshot.val() || {};
-  semuaScan = Object.entries(val)
+  rawScan = Object.entries(val)
     .filter(([, v]) => v && typeof v === 'object' && v.uid && Number.isFinite(+v.timestamp))
     .map(([key, v]) => ({ key, uid: String(v.uid), timestamp: +v.timestamp, lokasi: v.lokasi || v.stasiun || '' }))
-    .sort((a,b) => a.timestamp - b.timestamp)
-    .map((s, i) => ({ ...s, no: i + 1 }));
+    .sort((a,b) => a.timestamp - b.timestamp);
+  susunNomor();
+}
+function onResets(snapshot){
+  const val = snapshot.val() || {};
+  daftarReset = Object.entries(val)
+    .filter(([, v]) => v && Number.isFinite(+v.timestamp))
+    .map(([key, v]) => ({ key, timestamp: +v.timestamp, jumlah: +v.jumlah || 0, oleh: v.oleh || '' }))
+    .sort((a,b) => a.timestamp - b.timestamp);
+  susunNomor();
+}
+// Nomor "Truk ke-" mulai dari 1 lagi setelah setiap reset
+function susunNomor(){
+  let idx = 0, no = 0;
+  semuaScan = rawScan.map(s => {
+    while (idx < daftarReset.length && daftarReset[idx].timestamp <= s.timestamp) { idx++; no = 0; }
+    no++;
+    return { ...s, no, periode: idx };
+  });
+  petaScan = {};
+  semuaScan.forEach(s => { petaScan[s.key] = s; });
   terapkanFilter();
 }
 function onScansError(err){
@@ -369,10 +397,13 @@ function pasangListener(){
   const [mulai, akhir] = rentangHari(tgl);
   aktifQuery = scansRef.orderByChild('timestamp').startAt(mulai).endAt(akhir);
   aktifQuery.on('value', onScans, onScansError);
+  resetQuery = db.ref('reset_log').orderByChild('timestamp').startAt(mulai).endAt(akhir);
+  resetQuery.on('value', onResets, onScansError);
   listening = true;
 }
 function lepasListener(){
   if (aktifQuery) { aktifQuery.off('value', onScans); aktifQuery = null; }
+  if (resetQuery) { resetQuery.off('value', onResets); resetQuery = null; }
   listening = false;
 }
 
@@ -385,7 +416,7 @@ auth.onAuthStateChanged((user) => {
     if (!listening) pasangListener();
   } else {
     lepasListener();
-    semuaScan = []; tampilScan = [];
+    semuaScan = []; tampilScan = []; rawScan = []; daftarReset = [];
     $('logBody').innerHTML = '';
     $('rekapBody').innerHTML = '';
     tutupModal();
@@ -424,19 +455,29 @@ function render(){
   body.innerHTML = '';
   $('emptyMsg').style.display = tampilScan.length ? 'none' : 'block';
 
-  // terbaru di atas
-  const urut = tampilScan.map((s, i) => ({ s, i })).reverse();
-  urut.forEach(({ s, i }) => {
+  // gabungkan baris truk dan penanda reset, terbaru di atas
+  const q = $('filterCari').value.trim();
+  const item = tampilScan.map(x => ({ t: x.timestamp, scan: x }));
+  if (!q) daftarReset.forEach(r => item.push({ t: r.timestamp, reset: r }));
+  item.sort((x, y) => x.t - y.t || (x.reset ? 1 : -1));
+  item.reverse().forEach(it => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><strong>${s.no}</strong></td>
-      <td>${esc(s.uid)}</td>
-      <td>${fmtJam(s.timestamp)}</td>
-      <td>${esc(s.lokasi) || '-'}</td>
-      <td class="aksi">
-        <button class="mini" data-edit="${i}">Edit</button>
-        <button class="mini del" data-del="${i}">Hapus</button>
-      </td>`;
+    if (it.reset) {
+      tr.className = 'sep';
+      tr.innerHTML = `<td colspan="5">🔄 Reset hitungan alat pukul ${fmtMenit(it.reset.timestamp)}`
+        + ` — rekap sebelum reset: ${it.reset.jumlah} truk${it.reset.oleh ? ' (oleh ' + esc(it.reset.oleh) + ')' : ''}</td>`;
+    } else {
+      const s = it.scan;
+      tr.innerHTML = `
+        <td><strong>${s.no}</strong></td>
+        <td>${esc(s.uid)}</td>
+        <td>${fmtJam(s.timestamp)}</td>
+        <td>${esc(s.lokasi) || '-'}</td>
+        <td class="aksi">
+          <button class="mini" data-edit="${esc(s.key)}">Edit</button>
+          <button class="mini del" data-del="${esc(s.key)}">Hapus</button>
+        </td>`;
+    }
     body.appendChild(tr);
   });
 
@@ -449,7 +490,9 @@ function render(){
   let jamTop = null;
   Object.entries(perJam).forEach(([h, n]) => { if (!jamTop || n > jamTop.n) jamTop = { h: +h, n }; });
 
+  const periodeBerjalan = semuaScan.filter(s => s.periode === daftarReset.length).length;
   $('statTotal').textContent = total;
+  $('statPeriode').textContent = periodeBerjalan;
   $('statUnik').textContent = unik;
   $('statTerakhir').textContent = akhir ? fmtMenit(akhir.timestamp) : '-';
   $('statJam').textContent = jamTop
@@ -475,8 +518,8 @@ function render(){
 $('logBody').addEventListener('click', (ev) => {
   const b = ev.target.closest('button');
   if (!b) return;
-  if (b.dataset.edit !== undefined) bukaFormTrip(tampilScan[+b.dataset.edit]);
-  if (b.dataset.del !== undefined) hapusScan(tampilScan[+b.dataset.del]);
+  if (b.dataset.edit !== undefined) bukaFormTrip(petaScan[b.dataset.edit]);
+  if (b.dataset.del !== undefined) hapusScan(petaScan[b.dataset.del]);
 });
 
 /* ---------- Modal ---------- */
@@ -526,6 +569,29 @@ $('tripForm').addEventListener('submit', async (ev) => {
     $('tripSave').disabled = false;
   }
 });
+
+/* ---------- Reset hitungan alat ---------- */
+async function resetHitungan(){
+  if (($('filterTanggal').value || hariIni()) !== hariIni()) {
+    toast('Pilih tanggal hari ini dulu sebelum reset.', true); return;
+  }
+  const jumlah = semuaScan.filter(s => s.periode === daftarReset.length).length;
+  const pesan = `Reset hitungan alat ke 0?\n\nHitungan saat ini: ${jumlah} truk.\n`
+    + 'Pastikan rekap hari ini sudah diunduh (Unduh CSV). Data log tidak dihapus; alat akan menghitung mulai dari Truk ke-1 lagi.';
+  if (!confirm(pesan)) return;
+  const user = auth.currentUser;
+  const kunci = db.ref('reset_log').push().key;
+  const ts = firebase.database.ServerValue.TIMESTAMP;
+  try {
+    await db.ref().update({
+      ['reset_log/' + kunci]: { timestamp: ts, jumlah, oleh: user ? user.email : '' },
+      'kontrol/reset_ts': ts
+    });
+    toast('Perintah reset dikirim. Alat akan me-reset dalam beberapa detik.');
+  } catch (e) {
+    toast('Gagal mengirim reset: ' + e.message, true);
+  }
+}
 
 /* ---------- Hapus ---------- */
 async function hapusScan(s){
