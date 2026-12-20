@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard Tracking Truk Pupuk - PT Pupuk Sriwidjaja</title>
+<title>Dashboard Penghitung Truk Bongkar Muat Harian - PT Pupuk Sriwidjaja</title>
 <style>
 :root{
   --bg:#f0f4f2; --card:#ffffff; --text:#1c2b23; --muted:#6b7d73;
@@ -89,6 +89,19 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
   .card, .panel{border:1px solid #999;box-shadow:none;}
   body{background:#fff;}
 }
+
+/* ---------- Tambahan: penghitung bongkar muat harian ---------- */
+.datebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 0;}
+.datebar label{font-size:.82rem;font-weight:600;color:var(--muted);}
+.datebar input{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);}
+.datebar .sel{font-size:.85rem;color:var(--text);}
+.badge.muat{background:#e3effd;color:#1a5fb4;}
+.badge.bongkar{background:#fff3d9;color:var(--warn);}
+.badge.manual{background:#eceff1;color:#546e7a;margin-left:6px;}
+tr.aktif td{background:var(--accent2);}
+.note{font-size:.76rem;color:var(--muted);margin:10px 0 0;}
+.field select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);}
+.rekapwrap{max-height:340px;overflow-y:auto;}
 </style>
 </head>
 <body>
@@ -102,7 +115,7 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
       <div class="fallback" style="display:none">PS</div>
     </div>
     <h1>Masuk ke Dashboard</h1>
-    <p class="sub">Tracking Truk Pupuk — PT Pupuk Sriwidjaja</p>
+    <p class="sub">Penghitung Truk Bongkar Muat Harian — PT Pupuk Sriwidjaja</p>
     <div class="field">
       <label for="loginEmail">Email</label>
       <input id="loginEmail" type="email" autocomplete="username" required>
@@ -127,8 +140,8 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
       <div class="fallback" style="display:none">PS</div>
     </div>
     <div>
-      <h1>🚚 Dashboard Tracking Truk Pupuk</h1>
-      <p>PT Pupuk Sriwidjaja — Monitoring Muat &amp; Bongkar via RFID (live dari Firebase)</p>
+      <h1>🚚 Penghitung Truk Bongkar Muat Harian</h1>
+      <p>PT Pupuk Sriwidjaja — jumlah truk yang bongkar dan muat setiap hari melalui kartu RFID (data langsung dari Firebase)</p>
       <span id="connStatus">Menghubungkan ke Firebase...</span><span id="userEmail"></span>
     </div>
   </div>
@@ -136,29 +149,49 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 
 <div class="wrap">
 <div class="toolbar">
-  <button class="primary" onclick="bukaFormTrip(null)">➕ Tambah Data Manual</button>
-  <button onclick="unduhCSV()">⬇️ Unduh CSV</button>
+  <button class="primary" onclick="bukaForm(null)">➕ Tambah Data</button>
+  <button onclick="unduhRekapCSV()">⬇️ Rekap Harian (CSV)</button>
+  <button onclick="unduhLogCSV()">⬇️ Seluruh Log (CSV)</button>
   <button onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
   <button onclick="bukaGantiPw()">🔑 Ganti Password</button>
   <button onclick="keluar()">🚪 Keluar</button>
 </div>
 
+<div class="datebar">
+  <label for="pilihTanggal">Tanggal</label>
+  <input id="pilihTanggal" type="date">
+  <button class="mini" type="button" id="btnHariIni">Hari ini</button>
+  <span class="sel" id="labelTanggal"></span>
+</div>
+
 <div class="cards">
-  <div class="card"><div class="num" id="statTotal">0</div><div class="lbl">Total scan hari ini</div></div>
-  <div class="card"><div class="num" id="statTransit">0</div><div class="lbl">Truk dalam perjalanan</div></div>
-  <div class="card"><div class="num" id="statDone">0</div><div class="lbl">Selesai (muat &amp; bongkar)</div></div>
-  <div class="card"><div class="num" id="statAvg">-</div><div class="lbl">Rata-rata durasi</div></div>
+  <div class="card"><div class="num" id="statMuat">0</div><div class="lbl">Truk muat</div></div>
+  <div class="card"><div class="num" id="statBongkar">0</div><div class="lbl">Truk bongkar</div></div>
+  <div class="card"><div class="num" id="statTotal">0</div><div class="lbl">Total kegiatan</div></div>
+  <div class="card"><div class="num" id="statUnik">0</div><div class="lbl">Truk berbeda</div></div>
+</div>
+<p class="note">Setiap kartu yang ditempelkan dihitung sebagai satu kegiatan (muat atau bongkar). "Truk berbeda" menghitung kartu (UID) yang berbeda pada tanggal yang dipilih.</p>
+
+<div class="panel">
+  <h2>Rekap Jumlah Truk per Hari</h2>
+  <div class="tablewrap rekapwrap">
+    <table>
+      <thead><tr><th>Tanggal</th><th>Muat</th><th>Bongkar</th><th>Total kegiatan</th><th>Truk berbeda</th><th class="aksi">Aksi</th></tr></thead>
+      <tbody id="rekapBody"></tbody>
+    </table>
+  </div>
+  <p class="empty" id="rekapKosong" style="display:none">Belum ada data dari alat.</p>
 </div>
 
 <div class="panel">
-  <h2>Log Truk (real-time)</h2>
+  <h2 id="judulLog">Log Kartu Ditempelkan</h2>
   <div class="tablewrap">
     <table>
-      <thead><tr><th>UID Truk</th><th>Status</th><th>Waktu Muat</th><th>Waktu Bongkar</th><th>Durasi</th><th class="aksi">Aksi</th></tr></thead>
+      <thead><tr><th>No</th><th>UID Truk</th><th>Kegiatan</th><th>Waktu</th><th class="aksi">Aksi</th></tr></thead>
       <tbody id="logBody"></tbody>
     </table>
   </div>
-  <p class="empty" id="emptyMsg" style="display:none">Belum ada data scan masuk dari alat.</p>
+  <p class="empty" id="logKosong" style="display:none">Tidak ada data pada tanggal ini.</p>
 </div>
 </div>
 </div>
@@ -166,19 +199,22 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 <!-- ===================== MODAL: TAMBAH / EDIT ===================== -->
 <div id="tripModal" class="overlay hidden">
   <form class="modal" id="tripForm" role="dialog" aria-modal="true" aria-labelledby="tripTitle">
-    <h3 id="tripTitle">Tambah data manual</h3>
+    <h3 id="tripTitle">Tambah data</h3>
     <div class="field">
       <label for="fUid">UID Truk</label>
       <input id="fUid" type="text" required maxlength="40" autocomplete="off">
     </div>
     <div class="field">
-      <label for="fMuat">Waktu muat</label>
-      <input id="fMuat" type="datetime-local">
+      <label for="fStasiun">Kegiatan</label>
+      <select id="fStasiun">
+        <option value="muat">Muat</option>
+        <option value="bongkar">Bongkar</option>
+      </select>
     </div>
     <div class="field">
-      <label for="fBongkar">Waktu bongkar</label>
-      <input id="fBongkar" type="datetime-local">
-      <p class="hint">Isi salah satu atau keduanya. Kosongkan waktu bongkar jika truk masih dalam perjalanan.</p>
+      <label for="fWaktu">Waktu</label>
+      <input id="fWaktu" type="datetime-local" required>
+      <p class="hint">Gunakan untuk melengkapi atau memperbaiki data jika diperlukan.</p>
     </div>
     <p class="err" id="tripErr" role="alert"></p>
     <div class="actions">
@@ -220,6 +256,14 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
 <script>
+if (typeof firebase === 'undefined') {
+  document.body.innerHTML = '<div style="max-width:520px;margin:60px auto;padding:20px;font-family:Arial,sans-serif;line-height:1.5">'
+    + '<h2>Library Firebase gagal dimuat</h2>'
+    + '<p>Halaman ini memuat Firebase dari internet (gstatic.com). Pastikan perangkat terhubung ke internet, '
+    + 'matikan pemblokir iklan untuk halaman ini, lalu muat ulang. '
+    + 'Buka halaman lewat alamat GitHub Pages atau langsung di peramban, bukan lewat pratinjau (preview) editor.</p></div>';
+  throw new Error('Library Firebase tidak termuat');
+}
 const firebaseConfig = {
   apiKey: "AIzaSyBmJP2DlCNujG-qGFN7MiJ3P4cfo5f-faQ",
   authDomain: "tracking-truk-pusri.firebaseapp.com",
@@ -305,19 +349,126 @@ $('resetBtn').addEventListener('click', async () => {
 
 function keluar(){ auth.signOut(); }
 
-/* ---------- Status login menentukan tampilan ---------- */
-let listening = false;
+/* ---------- Pengolahan data ---------- */
+// Struktur data di Firebase (dikirim alat): scans/{id} = { uid, stasiun: "muat" | "bongkar", timestamp (milidetik) }
+let semuaScan = [];
+let tanggalPilih = '';
+let editing = null;
+
+const pad = (n) => String(n).padStart(2, '0');
+function kunciTanggal(ts){
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function hariIni(){ return kunciTanggal(Date.now()); }
+function labelTanggal(k){
+  const [y, m, d] = k.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function fmtJam(ts){
+  return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function toLocalInput(ts){
+  const d = new Date(ts);
+  return new Date(ts - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function normalisasi(val){
+  return Object.entries(val || {})
+    .filter(([, v]) => v && typeof v === 'object'
+      && (v.stasiun === 'muat' || v.stasiun === 'bongkar')
+      && typeof v.timestamp === 'number' && v.uid)
+    .map(([key, v]) => ({ key, uid: String(v.uid), stasiun: v.stasiun, timestamp: v.timestamp, manual: !!v.manual }));
+}
+function ringkas(list){
+  const muat = list.filter(s => s.stasiun === 'muat').length;
+  const bongkar = list.filter(s => s.stasiun === 'bongkar').length;
+  return { muat, bongkar, total: list.length, unik: new Set(list.map(s => s.uid)).size };
+}
+function rekapPerHari(list){
+  const peta = {};
+  list.forEach(s => { const k = kunciTanggal(s.timestamp); (peta[k] = peta[k] || []).push(s); });
+  return Object.keys(peta).sort().reverse().map(k => ({ tanggal: k, ...ringkas(peta[k]) }));
+}
+
+/* ---------- Tampilan ---------- */
+function render(){
+  const rekap = rekapPerHari(semuaScan);
+  const dataHari = semuaScan.filter(s => kunciTanggal(s.timestamp) === tanggalPilih)
+                            .sort((a, b) => b.timestamp - a.timestamp);
+  const r = ringkas(dataHari);
+
+  $('statMuat').textContent = r.muat;
+  $('statBongkar').textContent = r.bongkar;
+  $('statTotal').textContent = r.total;
+  $('statUnik').textContent = r.unik;
+  $('labelTanggal').textContent = labelTanggal(tanggalPilih);
+  $('judulLog').textContent = 'Log Kartu Ditempelkan — ' + labelTanggal(tanggalPilih);
+
+  const rb = $('rekapBody');
+  rb.innerHTML = '';
+  $('rekapKosong').style.display = rekap.length ? 'none' : 'block';
+  rekap.forEach(x => {
+    const tr = document.createElement('tr');
+    if (x.tanggal === tanggalPilih) tr.className = 'aktif';
+    tr.innerHTML = `
+      <td>${esc(labelTanggal(x.tanggal))}</td>
+      <td>${x.muat}</td><td>${x.bongkar}</td><td>${x.total}</td><td>${x.unik}</td>
+      <td class="aksi"><button class="mini" data-tgl="${esc(x.tanggal)}">Lihat</button></td>`;
+    rb.appendChild(tr);
+  });
+
+  const lb = $('logBody');
+  lb.innerHTML = '';
+  $('logKosong').style.display = dataHari.length ? 'none' : 'block';
+  dataHari.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${dataHari.length - i}</td>
+      <td>${esc(s.uid)}</td>
+      <td><span class="badge ${s.stasiun}">${s.stasiun === 'muat' ? 'Muat' : 'Bongkar'}</span>${s.manual ? '<span class="badge manual">manual</span>' : ''}</td>
+      <td>${fmtJam(s.timestamp)}</td>
+      <td class="aksi">
+        <button class="mini" data-edit="${esc(s.key)}">Edit</button>
+        <button class="mini del" data-del="${esc(s.key)}">Hapus</button>
+      </td>`;
+    lb.appendChild(tr);
+  });
+}
+
 function onScans(snapshot){
-  const val = snapshot.val() || {};
-  const rawScans = Object.entries(val)
-    .filter(([, v]) => v && typeof v === 'object')
-    .map(([key, v]) => ({ ...v, key }));
-  render(buildTrips(rawScans));
+  semuaScan = normalisasi(snapshot.val());
+  render();
 }
 function onScansError(err){
   toast('Gagal membaca data: ' + err.message, true);
 }
 
+$('rekapBody').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button[data-tgl]');
+  if (!b) return;
+  tanggalPilih = b.dataset.tgl;
+  $('pilihTanggal').value = tanggalPilih;
+  render();
+});
+$('logBody').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.edit !== undefined) bukaForm(semuaScan.find(s => s.key === b.dataset.edit));
+  if (b.dataset.del !== undefined) hapusScan(semuaScan.find(s => s.key === b.dataset.del));
+});
+$('pilihTanggal').addEventListener('change', (ev) => {
+  if (ev.target.value) { tanggalPilih = ev.target.value; render(); }
+});
+$('btnHariIni').addEventListener('click', () => {
+  tanggalPilih = hariIni();
+  $('pilihTanggal').value = tanggalPilih;
+  render();
+});
+tanggalPilih = hariIni();
+$('pilihTanggal').value = tanggalPilih;
+
+/* ---------- Status login menentukan tampilan ---------- */
+let listening = false;
 auth.onAuthStateChanged((user) => {
   if (user) {
     $('loginScreen').classList.add('hidden');
@@ -326,98 +477,13 @@ auth.onAuthStateChanged((user) => {
     if (!listening) { scansRef.on("value", onScans, onScansError); listening = true; }
   } else {
     if (listening) { scansRef.off("value", onScans); listening = false; }
-    lastTrips = [];
+    semuaScan = [];
     $('logBody').innerHTML = '';
+    $('rekapBody').innerHTML = '';
     tutupModal();
     $('app').classList.add('hidden');
     $('loginScreen').classList.remove('hidden');
   }
-});
-
-/* ---------- Format ---------- */
-function fmtTime(ts){
-  if(!ts) return '-';
-  return new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
-}
-function durasi(a,b){
-  if(!a || !b) return '-';
-  const menit = Math.round((b-a)/60000);
-  const j = Math.floor(menit/60), m = menit%60;
-  return j>0 ? `${j}j ${m}m` : `${m}m`;
-}
-function toLocalInput(ts){
-  if(!ts) return '';
-  const d = new Date(ts);
-  return new Date(ts - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-}
-
-/* ---------- Pasangkan scan muat -> bongkar (menyimpan key Firebase) ---------- */
-function buildTrips(rawScans){
-  const byUid = {};
-  rawScans.forEach(s => {
-    if (!byUid[s.uid]) byUid[s.uid] = [];
-    byUid[s.uid].push(s);
-  });
-  const trips = [];
-  Object.entries(byUid).forEach(([uid, list]) => {
-    list.sort((a,b) => a.timestamp - b.timestamp);
-    let open = null;
-    list.forEach(s => {
-      if (s.stasiun === 'muat') {
-        if (open) trips.push(open);
-        open = { uid, muat: s.timestamp, bongkar: null, muatKey: s.key, bongkarKey: null };
-      } else if (s.stasiun === 'bongkar') {
-        if (open) { open.bongkar = s.timestamp; open.bongkarKey = s.key; trips.push(open); open = null; }
-        else trips.push({ uid, muat: null, bongkar: s.timestamp, muatKey: null, bongkarKey: s.key });
-      }
-    });
-    if (open) trips.push(open);
-  });
-  trips.sort((a,b) => (b.muat||b.bongkar) - (a.muat||a.bongkar));
-  return trips;
-}
-
-let lastTrips = [];
-
-function render(trips){
-  lastTrips = trips;
-  const body = $('logBody');
-  const emptyMsg = $('emptyMsg');
-  body.innerHTML = '';
-  emptyMsg.style.display = trips.length ? 'none' : 'block';
-
-  let transit=0, done=0, durasiTotal=0, durasiCount=0;
-  trips.forEach((t, i) => {
-    const status = t.bongkar ? 'Selesai' : 'Dalam Perjalanan';
-    if (t.bongkar) done++; else transit++;
-    if (t.muat && t.bongkar) { durasiTotal += (t.bongkar - t.muat); durasiCount++; }
-
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${esc(t.uid)}</td>
-      <td><span class="badge ${t.bongkar?'done':'progress'}">${status}</span></td>
-      <td>${fmtTime(t.muat)}</td>
-      <td>${fmtTime(t.bongkar)}</td>
-      <td>${durasi(t.muat, t.bongkar)}</td>
-      <td class="aksi">
-        <button class="mini" data-edit="${i}">Edit</button>
-        <button class="mini del" data-del="${i}">Hapus</button>
-      </td>`;
-    body.appendChild(tr);
-  });
-
-  $('statTotal').textContent = trips.length;
-  $('statTransit').textContent = transit;
-  $('statDone').textContent = done;
-  $('statAvg').textContent = durasiCount
-    ? Math.round(durasiTotal/durasiCount/60000)+'m' : '-';
-}
-
-$('logBody').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button');
-  if (!b) return;
-  if (b.dataset.edit !== undefined) bukaFormTrip(lastTrips[+b.dataset.edit]);
-  if (b.dataset.del !== undefined) hapusTrip(lastTrips[+b.dataset.del]);
 });
 
 /* ---------- Modal ---------- */
@@ -430,13 +496,12 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('mousedown
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') tutupModal(); });
 
 /* ---------- Tambah / edit data ---------- */
-let editing = null;
-function bukaFormTrip(trip){
-  editing = trip;
-  $('tripTitle').textContent = trip ? 'Edit data truk' : 'Tambah data manual';
-  $('fUid').value = trip ? trip.uid : '';
-  $('fMuat').value = trip ? toLocalInput(trip.muat) : '';
-  $('fBongkar').value = trip ? toLocalInput(trip.bongkar) : '';
+function bukaForm(scan){
+  editing = scan || null;
+  $('tripTitle').textContent = scan ? 'Edit data' : 'Tambah data';
+  $('fUid').value = scan ? scan.uid : '';
+  $('fStasiun').value = scan ? scan.stasiun : 'muat';
+  $('fWaktu').value = toLocalInput(scan ? scan.timestamp : Date.now());
   $('tripErr').textContent = '';
   $('tripModal').classList.remove('hidden');
   $('fUid').focus();
@@ -445,32 +510,17 @@ function bukaFormTrip(trip){
 $('tripForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const uid = $('fUid').value.trim();
-  const muatV = $('fMuat').value;
-  const bongkarV = $('fBongkar').value;
+  const stasiun = $('fStasiun').value;
+  const waktu = $('fWaktu').value;
   const err = $('tripErr');
-
   if (!uid) { err.textContent = 'UID truk wajib diisi.'; return; }
-  if (!muatV && !bongkarV) { err.textContent = 'Isi minimal satu waktu (muat atau bongkar).'; return; }
-  if (muatV && bongkarV && new Date(bongkarV) < new Date(muatV)) {
-    err.textContent = 'Waktu bongkar tidak boleh lebih awal dari waktu muat.'; return;
-  }
-
-  const ups = {};
-  const terapkan = (stasiun, key, val) => {
-    if (val) {
-      const ts = new Date(val).getTime();
-      if (key) { ups[key + '/uid'] = uid; ups[key + '/timestamp'] = ts; }
-      else { ups[scansRef.push().key] = { uid, stasiun, timestamp: ts, manual: true }; }
-    } else if (key) {
-      ups[key] = null;
-    }
-  };
-  terapkan('muat', editing && editing.muatKey, muatV);
-  terapkan('bongkar', editing && editing.bongkarKey, bongkarV);
+  if (!waktu) { err.textContent = 'Waktu wajib diisi.'; return; }
+  const ts = new Date(waktu).getTime();
 
   $('tripSave').disabled = true;
   try {
-    await scansRef.update(ups);
+    if (editing) await scansRef.child(editing.key).update({ uid, stasiun, timestamp: ts });
+    else await scansRef.push({ uid, stasiun, timestamp: ts, manual: true });
     tutupModal();
     toast(editing ? 'Perubahan disimpan.' : 'Data ditambahkan.');
   } catch (e) {
@@ -481,14 +531,11 @@ $('tripForm').addEventListener('submit', async (ev) => {
 });
 
 /* ---------- Hapus ---------- */
-async function hapusTrip(t){
-  if (!t) return;
-  if (!confirm(`Hapus data truk ${t.uid}? Tindakan ini tidak bisa dibatalkan.`)) return;
-  const ups = {};
-  if (t.muatKey) ups[t.muatKey] = null;
-  if (t.bongkarKey) ups[t.bongkarKey] = null;
+async function hapusScan(s){
+  if (!s) return;
+  if (!confirm(`Hapus data kartu ${s.uid} (${s.stasiun}) pukul ${fmtJam(s.timestamp)}? Tindakan ini tidak bisa dibatalkan.`)) return;
   try {
-    await scansRef.update(ups);
+    await scansRef.child(s.key).remove();
     toast('Data dihapus.');
   } catch (e) {
     toast('Gagal menghapus: ' + e.message, true);
@@ -529,23 +576,29 @@ $('pwForm').addEventListener('submit', async (ev) => {
 });
 
 /* ---------- Unduh CSV ---------- */
-function unduhCSV(){
-  const header = ['UID Truk','Status','Waktu Muat','Waktu Bongkar','Durasi'];
-  const rows = lastTrips.map(t => [
-    t.uid,
-    t.bongkar ? 'Selesai' : 'Dalam Perjalanan',
-    t.muat ? new Date(t.muat).toLocaleString('id-ID') : '-',
-    t.bongkar ? new Date(t.bongkar).toLocaleString('id-ID') : '-',
-    durasi(t.muat, t.bongkar)
-  ]);
-  const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+function unduhCSV(nama, header, rows){
+  const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `tracking-truk-pupuk-${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = nama + '-' + hariIni() + '.csv';
   a.click();
   URL.revokeObjectURL(url);
+}
+function unduhRekapCSV(){
+  const rows = rekapPerHari(semuaScan).map(x => [x.tanggal, x.muat, x.bongkar, x.total, x.unik]);
+  unduhCSV('rekap-truk-bongkar-muat', ['Tanggal', 'Muat', 'Bongkar', 'Total kegiatan', 'Truk berbeda'], rows);
+}
+function unduhLogCSV(){
+  const rows = [...semuaScan].sort((a, b) => a.timestamp - b.timestamp).map(s => [
+    s.uid,
+    s.stasiun === 'muat' ? 'Muat' : 'Bongkar',
+    kunciTanggal(s.timestamp),
+    fmtJam(s.timestamp),
+    s.manual ? 'Manual' : 'Alat'
+  ]);
+  unduhCSV('log-truk-bongkar-muat', ['UID Truk', 'Kegiatan', 'Tanggal', 'Waktu', 'Sumber'], rows);
 }
 </script>
 </body>
