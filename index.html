@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard Penghitung Truk Bongkar Muat Harian - PT Pupuk Sriwidjaja</title>
+<title>Dashboard Penghitung Truk Pengangkut Barang - PT Pupuk Sriwidjaja Palembang</title>
 <style>
 :root{
   --bg:#f0f4f2; --card:#ffffff; --text:#1c2b23; --muted:#6b7d73;
   --accent:#0a6e4d; --accent-dark:#074f38; --accent2:#e8f5ef; --border:#dde5e1; --warn:#c47f17; --danger:#b3261e; --danger2:#fdecea;
+  --info:#1b5fa8; --info2:#e6f0fb;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
-button,input{font-family:inherit;font-size:inherit}
+button,input,select{font-family:inherit;font-size:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none !important}
 
@@ -26,8 +27,8 @@ button,input{font-family:inherit;font-size:inherit}
 /* ---------- Form ---------- */
 .field{margin-bottom:12px;}
 .field label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:4px;}
-.field input{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);}
-.field input:focus{border-color:var(--accent);}
+.field input,.field select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);}
+.field input:focus,.field select:focus{border-color:var(--accent);}
 .hint{font-size:.75rem;color:var(--muted);margin:2px 0 0;}
 .err{color:var(--danger);font-size:.8rem;min-height:1.1em;margin:0 0 10px;}
 .btn{padding:9px 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;font-size:.85rem;cursor:pointer;}
@@ -39,7 +40,7 @@ button,input{font-family:inherit;font-size:inherit}
 
 /* ---------- Topbar ---------- */
 .topbar{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;padding:18px 16px;}
-.topbar-inner{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.topbar-inner{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
 .logo-box{width:52px;height:52px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;box-shadow:0 2px 6px rgba(0,0,0,.15);}
 .logo-box img{width:100%;height:100%;object-fit:contain;padding:4px;}
 .logo-box .fallback{font-weight:800;color:var(--accent);font-size:1.1rem;}
@@ -49,7 +50,7 @@ button,input{font-family:inherit;font-size:inherit}
 #connStatus.ok{background:#fff;color:var(--accent);}
 #userEmail{display:inline-block;margin:8px 0 0 6px;font-size:.72rem;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.18);}
 
-.wrap{max-width:960px;margin:0 auto;padding:0 12px 40px;}
+.wrap{max-width:1040px;margin:0 auto;padding:0 12px 40px;}
 .toolbar{display:flex;gap:8px;justify-content:flex-end;margin:16px 0 -6px;flex-wrap:wrap;}
 .toolbar button{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--accent);font-weight:600;font-size:.82rem;cursor:pointer;}
 .toolbar button:hover{background:var(--accent2);}
@@ -61,11 +62,14 @@ button,input{font-family:inherit;font-size:inherit}
 .card .lbl{font-size:.78rem;color:var(--muted);margin-top:2px;}
 .panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-top:16px;}
 .panel h2{font-size:1rem;margin:0 0 10px;}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px;}
+.filters .field{margin:0;min-width:150px;flex:1 1 150px;max-width:240px;}
 .tablewrap{overflow-x:auto;}
-table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:680px;}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:760px;}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);}
 th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;}
-.badge{padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:600;}
+.badge{padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:600;white-space:nowrap;}
+.badge.masuk{background:var(--info2);color:var(--info);}
 .badge.progress{background:#fff3d9;color:var(--warn);}
 .badge.done{background:var(--accent2);color:var(--accent);}
 .empty{color:var(--muted);font-size:.85rem;padding:10px 0;}
@@ -74,6 +78,8 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 .mini:hover{background:var(--accent2);}
 .mini.del{color:var(--danger);}
 .mini.del:hover{background:var(--danger2);}
+.two{display:grid;grid-template-columns:1fr;gap:0;}
+.note{font-size:.75rem;color:var(--muted);margin:10px 0 0;}
 
 /* ---------- Modal & toast ---------- */
 .overlay{position:fixed;inset:0;background:rgba(15,30,23,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;}
@@ -85,23 +91,10 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 
 @media print{
   .topbar{background:#fff !important;color:var(--text) !important;}
-  .toolbar, #connStatus, #userEmail, .aksi, .overlay, #toast{display:none !important;}
+  .toolbar, .filters, #connStatus, #userEmail, .aksi, .overlay, #toast{display:none !important;}
   .card, .panel{border:1px solid #999;box-shadow:none;}
   body{background:#fff;}
 }
-
-/* ---------- Tambahan: penghitung bongkar muat harian ---------- */
-.datebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 0;}
-.datebar label{font-size:.82rem;font-weight:600;color:var(--muted);}
-.datebar input{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);}
-.datebar .sel{font-size:.85rem;color:var(--text);}
-.badge.muat{background:#e3effd;color:#1a5fb4;}
-.badge.bongkar{background:#fff3d9;color:var(--warn);}
-.badge.manual{background:#eceff1;color:#546e7a;margin-left:6px;}
-tr.aktif td{background:var(--accent2);}
-.note{font-size:.76rem;color:var(--muted);margin:10px 0 0;}
-.field select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);}
-.rekapwrap{max-height:340px;overflow-y:auto;}
 </style>
 </head>
 <body>
@@ -115,7 +108,7 @@ tr.aktif td{background:var(--accent2);}
       <div class="fallback" style="display:none">PS</div>
     </div>
     <h1>Masuk ke Dashboard</h1>
-    <p class="sub">Penghitung Truk Bongkar Muat Harian — PT Pupuk Sriwidjaja</p>
+    <p class="sub">Penghitung Truk Pengangkut Barang — PT Pupuk Sriwidjaja Palembang</p>
     <div class="field">
       <label for="loginEmail">Email</label>
       <input id="loginEmail" type="email" autocomplete="username" required>
@@ -140,8 +133,9 @@ tr.aktif td{background:var(--accent2);}
       <div class="fallback" style="display:none">PS</div>
     </div>
     <div>
-      <h1>🚚 Penghitung Truk Bongkar Muat Harian</h1>
-      <p>PT Pupuk Sriwidjaja — jumlah truk yang bongkar dan muat setiap hari melalui kartu RFID (data langsung dari Firebase)</p>
+      <h1>🚚 Dashboard Penghitung Truk Pengangkut Barang</h1>
+      <p>PT Pupuk Sriwidjaja Palembang — Departemen Perencanaan Material dan Pergudangan</p>
+      <p>Setiap kartu RFID yang ditempel pada alat dihitung sebagai satu truk (live dari Firebase)</p>
       <span id="connStatus">Menghubungkan ke Firebase...</span><span id="userEmail"></span>
     </div>
   </div>
@@ -149,49 +143,51 @@ tr.aktif td{background:var(--accent2);}
 
 <div class="wrap">
 <div class="toolbar">
-  <button class="primary" onclick="bukaForm(null)">➕ Tambah Data</button>
-  <button onclick="unduhRekapCSV()">⬇️ Rekap Harian (CSV)</button>
-  <button onclick="unduhLogCSV()">⬇️ Seluruh Log (CSV)</button>
+  <button class="primary" onclick="bukaFormTrip(null)">➕ Tambah Data</button>
+  <button onclick="unduhCSV()">⬇️ Unduh CSV</button>
   <button onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
   <button onclick="bukaGantiPw()">🔑 Ganti Password</button>
   <button onclick="keluar()">🚪 Keluar</button>
 </div>
 
-<div class="datebar">
-  <label for="pilihTanggal">Tanggal</label>
-  <input id="pilihTanggal" type="date">
-  <button class="mini" type="button" id="btnHariIni">Hari ini</button>
-  <span class="sel" id="labelTanggal"></span>
-</div>
-
 <div class="cards">
-  <div class="card"><div class="num" id="statMuat">0</div><div class="lbl">Truk muat</div></div>
-  <div class="card"><div class="num" id="statBongkar">0</div><div class="lbl">Truk bongkar</div></div>
-  <div class="card"><div class="num" id="statTotal">0</div><div class="lbl">Total kegiatan</div></div>
-  <div class="card"><div class="num" id="statUnik">0</div><div class="lbl">Truk berbeda</div></div>
+  <div class="card"><div class="num" id="statTotal">0</div><div class="lbl">Total truk pada tanggal ini</div></div>
+  <div class="card"><div class="num" id="statUnik">0</div><div class="lbl">Kartu/truk berbeda</div></div>
+  <div class="card"><div class="num" id="statTerakhir">-</div><div class="lbl">Truk terakhir tercatat</div></div>
+  <div class="card"><div class="num" id="statJam">-</div><div class="lbl">Jam tersibuk</div></div>
 </div>
-<p class="note">Setiap kartu yang ditempelkan dihitung sebagai satu kegiatan (muat atau bongkar). "Truk berbeda" menghitung kartu (UID) yang berbeda pada tanggal yang dipilih.</p>
 
 <div class="panel">
-  <h2>Rekap Jumlah Truk per Hari</h2>
-  <div class="tablewrap rekapwrap">
-    <table>
-      <thead><tr><th>Tanggal</th><th>Muat</th><th>Bongkar</th><th>Total kegiatan</th><th>Truk berbeda</th><th class="aksi">Aksi</th></tr></thead>
-      <tbody id="rekapBody"></tbody>
-    </table>
+  <h2>Log Truk (real-time)</h2>
+  <div class="filters">
+    <div class="field">
+      <label for="filterTanggal">Tanggal</label>
+      <input id="filterTanggal" type="date">
+    </div>
+    <div class="field">
+      <label for="filterCari">Cari UID truk</label>
+      <input id="filterCari" type="search" placeholder="contoh: A1B2C3D4" autocomplete="off">
+    </div>
   </div>
-  <p class="empty" id="rekapKosong" style="display:none">Belum ada data dari alat.</p>
-</div>
-
-<div class="panel">
-  <h2 id="judulLog">Log Kartu Ditempelkan</h2>
   <div class="tablewrap">
     <table>
-      <thead><tr><th>No</th><th>UID Truk</th><th>Kegiatan</th><th>Waktu</th><th class="aksi">Aksi</th></tr></thead>
+      <thead><tr><th>Truk ke-</th><th>UID Kartu</th><th>Waktu</th><th>Lokasi</th><th class="aksi">Aksi</th></tr></thead>
       <tbody id="logBody"></tbody>
     </table>
   </div>
-  <p class="empty" id="logKosong" style="display:none">Tidak ada data pada tanggal ini.</p>
+  <p class="empty" id="emptyMsg" style="display:none">Belum ada truk tercatat pada tanggal ini.</p>
+  <p class="note">Setiap tempelan kartu pada alat dicatat sebagai satu truk. Nomor urut dihitung per tanggal berdasarkan waktu.</p>
+</div>
+
+<div class="panel">
+  <h2>Rekap per Kartu</h2>
+  <div class="tablewrap">
+    <table style="min-width:520px">
+      <thead><tr><th>UID Kartu</th><th>Jumlah Tercatat</th><th>Pertama</th><th>Terakhir</th></tr></thead>
+      <tbody id="rekapBody"></tbody>
+    </table>
+  </div>
+  <p class="empty" id="rekapEmpty" style="display:none">Belum ada data.</p>
 </div>
 </div>
 </div>
@@ -201,20 +197,16 @@ tr.aktif td{background:var(--accent2);}
   <form class="modal" id="tripForm" role="dialog" aria-modal="true" aria-labelledby="tripTitle">
     <h3 id="tripTitle">Tambah data</h3>
     <div class="field">
-      <label for="fUid">UID Truk</label>
+      <label for="fUid">UID Kartu</label>
       <input id="fUid" type="text" required maxlength="40" autocomplete="off">
-    </div>
-    <div class="field">
-      <label for="fStasiun">Kegiatan</label>
-      <select id="fStasiun">
-        <option value="muat">Muat</option>
-        <option value="bongkar">Bongkar</option>
-      </select>
     </div>
     <div class="field">
       <label for="fWaktu">Waktu</label>
       <input id="fWaktu" type="datetime-local" required>
-      <p class="hint">Gunakan untuk melengkapi atau memperbaiki data jika diperlukan.</p>
+    </div>
+    <div class="field">
+      <label for="fLokasi">Lokasi (opsional)</label>
+      <input id="fLokasi" type="text" maxlength="40" autocomplete="off">
     </div>
     <p class="err" id="tripErr" role="alert"></p>
     <div class="actions">
@@ -256,14 +248,6 @@ tr.aktif td{background:var(--accent2);}
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
 <script>
-if (typeof firebase === 'undefined') {
-  document.body.innerHTML = '<div style="max-width:520px;margin:60px auto;padding:20px;font-family:Arial,sans-serif;line-height:1.5">'
-    + '<h2>Library Firebase gagal dimuat</h2>'
-    + '<p>Halaman ini memuat Firebase dari internet (gstatic.com). Pastikan perangkat terhubung ke internet, '
-    + 'matikan pemblokir iklan untuk halaman ini, lalu muat ulang. '
-    + 'Buka halaman lewat alamat GitHub Pages atau langsung di peramban, bukan lewat pratinjau (preview) editor.</p></div>';
-  throw new Error('Library Firebase tidak termuat');
-}
 const firebaseConfig = {
   apiKey: "AIzaSyBmJP2DlCNujG-qGFN7MiJ3P4cfo5f-faQ",
   authDomain: "tracking-truk-pusri.firebaseapp.com",
@@ -281,6 +265,7 @@ const scansRef = db.ref("scans");
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 
 /* ---------- Toast ---------- */
 let toastTimer;
@@ -349,141 +334,149 @@ $('resetBtn').addEventListener('click', async () => {
 
 function keluar(){ auth.signOut(); }
 
-/* ---------- Pengolahan data ---------- */
-// Struktur data di Firebase (dikirim alat): scans/{id} = { uid, stasiun: "muat" | "bongkar", timestamp (milidetik) }
-let semuaScan = [];
-let tanggalPilih = '';
-let editing = null;
-
-const pad = (n) => String(n).padStart(2, '0');
-function kunciTanggal(ts){
-  const d = new Date(ts);
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+/* ---------- Tanggal & query data ---------- */
+function hariIni(){
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
-function hariIni(){ return kunciTanggal(Date.now()); }
-function labelTanggal(k){
-  const [y, m, d] = k.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
-function fmtJam(ts){
-  return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-}
-function toLocalInput(ts){
-  const d = new Date(ts);
-  return new Date(ts - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-function normalisasi(val){
-  return Object.entries(val || {})
-    .filter(([, v]) => v && typeof v === 'object'
-      && (v.stasiun === 'muat' || v.stasiun === 'bongkar')
-      && typeof v.timestamp === 'number' && v.uid)
-    .map(([key, v]) => ({ key, uid: String(v.uid), stasiun: v.stasiun, timestamp: v.timestamp, manual: !!v.manual }));
-}
-function ringkas(list){
-  const muat = list.filter(s => s.stasiun === 'muat').length;
-  const bongkar = list.filter(s => s.stasiun === 'bongkar').length;
-  return { muat, bongkar, total: list.length, unik: new Set(list.map(s => s.uid)).size };
-}
-function rekapPerHari(list){
-  const peta = {};
-  list.forEach(s => { const k = kunciTanggal(s.timestamp); (peta[k] = peta[k] || []).push(s); });
-  return Object.keys(peta).sort().reverse().map(k => ({ tanggal: k, ...ringkas(peta[k]) }));
+function rentangHari(tgl){
+  const [y,m,d] = tgl.split('-').map(Number);
+  const mulai = new Date(y, m-1, d, 0, 0, 0, 0).getTime();
+  return [mulai, mulai + 86400000 - 1];
 }
 
-/* ---------- Tampilan ---------- */
-function render(){
-  const rekap = rekapPerHari(semuaScan);
-  const dataHari = semuaScan.filter(s => kunciTanggal(s.timestamp) === tanggalPilih)
-                            .sort((a, b) => b.timestamp - a.timestamp);
-  const r = ringkas(dataHari);
-
-  $('statMuat').textContent = r.muat;
-  $('statBongkar').textContent = r.bongkar;
-  $('statTotal').textContent = r.total;
-  $('statUnik').textContent = r.unik;
-  $('labelTanggal').textContent = labelTanggal(tanggalPilih);
-  $('judulLog').textContent = 'Log Kartu Ditempelkan — ' + labelTanggal(tanggalPilih);
-
-  const rb = $('rekapBody');
-  rb.innerHTML = '';
-  $('rekapKosong').style.display = rekap.length ? 'none' : 'block';
-  rekap.forEach(x => {
-    const tr = document.createElement('tr');
-    if (x.tanggal === tanggalPilih) tr.className = 'aktif';
-    tr.innerHTML = `
-      <td>${esc(labelTanggal(x.tanggal))}</td>
-      <td>${x.muat}</td><td>${x.bongkar}</td><td>${x.total}</td><td>${x.unik}</td>
-      <td class="aksi"><button class="mini" data-tgl="${esc(x.tanggal)}">Lihat</button></td>`;
-    rb.appendChild(tr);
-  });
-
-  const lb = $('logBody');
-  lb.innerHTML = '';
-  $('logKosong').style.display = dataHari.length ? 'none' : 'block';
-  dataHari.forEach((s, i) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${dataHari.length - i}</td>
-      <td>${esc(s.uid)}</td>
-      <td><span class="badge ${s.stasiun}">${s.stasiun === 'muat' ? 'Muat' : 'Bongkar'}</span>${s.manual ? '<span class="badge manual">manual</span>' : ''}</td>
-      <td>${fmtJam(s.timestamp)}</td>
-      <td class="aksi">
-        <button class="mini" data-edit="${esc(s.key)}">Edit</button>
-        <button class="mini del" data-del="${esc(s.key)}">Hapus</button>
-      </td>`;
-    lb.appendChild(tr);
-  });
-}
+let listening = false;
+let aktifQuery = null;
+let semuaScan = [];      // urut naik menurut waktu, sudah bernomor
+let tampilScan = [];
 
 function onScans(snapshot){
-  semuaScan = normalisasi(snapshot.val());
-  render();
+  const val = snapshot.val() || {};
+  semuaScan = Object.entries(val)
+    .filter(([, v]) => v && typeof v === 'object' && v.uid && Number.isFinite(+v.timestamp))
+    .map(([key, v]) => ({ key, uid: String(v.uid), timestamp: +v.timestamp, lokasi: v.lokasi || v.stasiun || '' }))
+    .sort((a,b) => a.timestamp - b.timestamp)
+    .map((s, i) => ({ ...s, no: i + 1 }));
+  terapkanFilter();
 }
 function onScansError(err){
   toast('Gagal membaca data: ' + err.message, true);
 }
 
-$('rekapBody').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button[data-tgl]');
-  if (!b) return;
-  tanggalPilih = b.dataset.tgl;
-  $('pilihTanggal').value = tanggalPilih;
-  render();
-});
-$('logBody').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button');
-  if (!b) return;
-  if (b.dataset.edit !== undefined) bukaForm(semuaScan.find(s => s.key === b.dataset.edit));
-  if (b.dataset.del !== undefined) hapusScan(semuaScan.find(s => s.key === b.dataset.del));
-});
-$('pilihTanggal').addEventListener('change', (ev) => {
-  if (ev.target.value) { tanggalPilih = ev.target.value; render(); }
-});
-$('btnHariIni').addEventListener('click', () => {
-  tanggalPilih = hariIni();
-  $('pilihTanggal').value = tanggalPilih;
-  render();
-});
-tanggalPilih = hariIni();
-$('pilihTanggal').value = tanggalPilih;
+function pasangListener(){
+  lepasListener();
+  const tgl = $('filterTanggal').value || hariIni();
+  const [mulai, akhir] = rentangHari(tgl);
+  aktifQuery = scansRef.orderByChild('timestamp').startAt(mulai).endAt(akhir);
+  aktifQuery.on('value', onScans, onScansError);
+  listening = true;
+}
+function lepasListener(){
+  if (aktifQuery) { aktifQuery.off('value', onScans); aktifQuery = null; }
+  listening = false;
+}
 
-/* ---------- Status login menentukan tampilan ---------- */
-let listening = false;
 auth.onAuthStateChanged((user) => {
   if (user) {
     $('loginScreen').classList.add('hidden');
     $('app').classList.remove('hidden');
     $('userEmail').textContent = user.email;
-    if (!listening) { scansRef.on("value", onScans, onScansError); listening = true; }
+    if (!$('filterTanggal').value) $('filterTanggal').value = hariIni();
+    if (!listening) pasangListener();
   } else {
-    if (listening) { scansRef.off("value", onScans); listening = false; }
-    semuaScan = [];
+    lepasListener();
+    semuaScan = []; tampilScan = [];
     $('logBody').innerHTML = '';
     $('rekapBody').innerHTML = '';
     tutupModal();
     $('app').classList.add('hidden');
     $('loginScreen').classList.remove('hidden');
   }
+});
+
+$('filterTanggal').addEventListener('change', () => { if (auth.currentUser) pasangListener(); });
+$('filterCari').addEventListener('input', terapkanFilter);
+
+/* ---------- Format ---------- */
+function fmtJam(ts){
+  if(!ts) return '-';
+  return new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function fmtMenit(ts){
+  if(!ts) return '-';
+  return new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+function toLocalInput(ts){
+  const t = ts || Date.now();
+  const d = new Date(t);
+  return new Date(t - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+
+/* ---------- Render ---------- */
+function terapkanFilter(){
+  const q = $('filterCari').value.trim().toLowerCase();
+  tampilScan = q ? semuaScan.filter(s => s.uid.toLowerCase().includes(q)) : semuaScan.slice();
+  render();
+}
+
+function render(){
+  const body = $('logBody');
+  body.innerHTML = '';
+  $('emptyMsg').style.display = tampilScan.length ? 'none' : 'block';
+
+  // terbaru di atas
+  const urut = tampilScan.map((s, i) => ({ s, i })).reverse();
+  urut.forEach(({ s, i }) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${s.no}</strong></td>
+      <td>${esc(s.uid)}</td>
+      <td>${fmtJam(s.timestamp)}</td>
+      <td>${esc(s.lokasi) || '-'}</td>
+      <td class="aksi">
+        <button class="mini" data-edit="${i}">Edit</button>
+        <button class="mini del" data-del="${i}">Hapus</button>
+      </td>`;
+    body.appendChild(tr);
+  });
+
+  // ringkasan (berdasarkan seluruh data tanggal itu, bukan hasil pencarian)
+  const total = semuaScan.length;
+  const unik = new Set(semuaScan.map(s => s.uid)).size;
+  const akhir = semuaScan[total - 1];
+  const perJam = {};
+  semuaScan.forEach(s => { const h = new Date(s.timestamp).getHours(); perJam[h] = (perJam[h] || 0) + 1; });
+  let jamTop = null;
+  Object.entries(perJam).forEach(([h, n]) => { if (!jamTop || n > jamTop.n) jamTop = { h: +h, n }; });
+
+  $('statTotal').textContent = total;
+  $('statUnik').textContent = unik;
+  $('statTerakhir').textContent = akhir ? fmtMenit(akhir.timestamp) : '-';
+  $('statJam').textContent = jamTop
+    ? `${String(jamTop.h).padStart(2,'0')}.00 (${jamTop.n})` : '-';
+
+  // rekap per kartu
+  const per = {};
+  semuaScan.forEach(s => {
+    const r = per[s.uid] || (per[s.uid] = { uid: s.uid, n: 0, awal: s.timestamp, akhir: s.timestamp });
+    r.n++; r.akhir = s.timestamp;
+  });
+  const rekap = Object.values(per).sort((a,b) => b.n - a.n || b.akhir - a.akhir);
+  const rb = $('rekapBody');
+  rb.innerHTML = '';
+  $('rekapEmpty').style.display = rekap.length ? 'none' : 'block';
+  rekap.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(r.uid)}</td><td>${r.n}</td><td>${fmtMenit(r.awal)}</td><td>${fmtMenit(r.akhir)}</td>`;
+    rb.appendChild(tr);
+  });
+}
+
+$('logBody').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.edit !== undefined) bukaFormTrip(tampilScan[+b.dataset.edit]);
+  if (b.dataset.del !== undefined) hapusScan(tampilScan[+b.dataset.del]);
 });
 
 /* ---------- Modal ---------- */
@@ -496,12 +489,13 @@ document.querySelectorAll('.overlay').forEach(o => o.addEventListener('mousedown
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') tutupModal(); });
 
 /* ---------- Tambah / edit data ---------- */
-function bukaForm(scan){
-  editing = scan || null;
-  $('tripTitle').textContent = scan ? 'Edit data' : 'Tambah data';
+let editing = null;
+function bukaFormTrip(scan){
+  editing = scan;
+  $('tripTitle').textContent = scan ? 'Edit data truk' : 'Tambah data';
   $('fUid').value = scan ? scan.uid : '';
-  $('fStasiun').value = scan ? scan.stasiun : 'muat';
-  $('fWaktu').value = toLocalInput(scan ? scan.timestamp : Date.now());
+  $('fWaktu').value = toLocalInput(scan ? scan.timestamp : null);
+  $('fLokasi').value = scan ? scan.lokasi : '';
   $('tripErr').textContent = '';
   $('tripModal').classList.remove('hidden');
   $('fUid').focus();
@@ -510,17 +504,20 @@ function bukaForm(scan){
 $('tripForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const uid = $('fUid').value.trim();
-  const stasiun = $('fStasiun').value;
   const waktu = $('fWaktu').value;
+  const lokasi = $('fLokasi').value.trim();
   const err = $('tripErr');
-  if (!uid) { err.textContent = 'UID truk wajib diisi.'; return; }
+  if (!uid) { err.textContent = 'UID kartu wajib diisi.'; return; }
   if (!waktu) { err.textContent = 'Waktu wajib diisi.'; return; }
   const ts = new Date(waktu).getTime();
 
   $('tripSave').disabled = true;
   try {
-    if (editing) await scansRef.child(editing.key).update({ uid, stasiun, timestamp: ts });
-    else await scansRef.push({ uid, stasiun, timestamp: ts, manual: true });
+    if (editing) {
+      await scansRef.child(editing.key).update({ uid, timestamp: ts, lokasi });
+    } else {
+      await scansRef.push({ uid, timestamp: ts, lokasi, sumber: 'dashboard' });
+    }
     tutupModal();
     toast(editing ? 'Perubahan disimpan.' : 'Data ditambahkan.');
   } catch (e) {
@@ -533,7 +530,7 @@ $('tripForm').addEventListener('submit', async (ev) => {
 /* ---------- Hapus ---------- */
 async function hapusScan(s){
   if (!s) return;
-  if (!confirm(`Hapus data kartu ${s.uid} (${s.stasiun}) pukul ${fmtJam(s.timestamp)}? Tindakan ini tidak bisa dibatalkan.`)) return;
+  if (!confirm(`Hapus data truk ke-${s.no} (UID ${s.uid})? Tindakan ini tidak bisa dibatalkan.`)) return;
   try {
     await scansRef.child(s.key).remove();
     toast('Data dihapus.');
@@ -576,29 +573,17 @@ $('pwForm').addEventListener('submit', async (ev) => {
 });
 
 /* ---------- Unduh CSV ---------- */
-function unduhCSV(nama, header, rows){
-  const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+function unduhCSV(){
+  const header = ['Truk ke-','UID Kartu','Waktu','Lokasi'];
+  const rows = tampilScan.map(s => [s.no, s.uid, new Date(s.timestamp).toLocaleString('id-ID'), s.lokasi || '-']);
+  const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = nama + '-' + hariIni() + '.csv';
+  a.download = `penghitung-truk-${$('filterTanggal').value || hariIni()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-}
-function unduhRekapCSV(){
-  const rows = rekapPerHari(semuaScan).map(x => [x.tanggal, x.muat, x.bongkar, x.total, x.unik]);
-  unduhCSV('rekap-truk-bongkar-muat', ['Tanggal', 'Muat', 'Bongkar', 'Total kegiatan', 'Truk berbeda'], rows);
-}
-function unduhLogCSV(){
-  const rows = [...semuaScan].sort((a, b) => a.timestamp - b.timestamp).map(s => [
-    s.uid,
-    s.stasiun === 'muat' ? 'Muat' : 'Bongkar',
-    kunciTanggal(s.timestamp),
-    fmtJam(s.timestamp),
-    s.manual ? 'Manual' : 'Alat'
-  ]);
-  unduhCSV('log-truk-bongkar-muat', ['UID Truk', 'Kegiatan', 'Tanggal', 'Waktu', 'Sumber'], rows);
 }
 </script>
 </body>
